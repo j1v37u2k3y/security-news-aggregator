@@ -1,0 +1,136 @@
+"""
+In-memory cache for feed items with metadata tracking.
+"""
+import asyncio
+import logging
+from datetime import datetime, timezone
+
+from fetcher import fetch_all_sources
+from sources import SOURCES, FeedSource
+
+logger = logging.getLogger(__name__)
+
+
+class FeedCache:
+    def __init__(self) -> None:
+        self._items: list[dict] = []
+        self._last_refresh: datetime | None = None
+        self._refresh_count: int = 0
+        self._is_refreshing: bool = False
+        self._lock = asyncio.Lock()
+        self._source_stats: dict[str, dict] = {}  # source_id -> {count, last_refresh, error}
+
+    @property
+    def items(self) -> list[dict]:
+        return self._items
+
+    @property
+    def last_refresh(self) -> datetime | None:
+        return self._last_refresh
+
+    @property
+    def refresh_count(self) -> int:
+        return self._refresh_count
+
+    @property
+    def is_refreshing(self) -> bool:
+        return self._is_refreshing
+
+    @property
+    def source_stats(self) -> dict[str, dict]:
+        return self._source_stats
+
+    async def refresh(self, sources: list[FeedSource] | None = None) -> int:
+        """Refresh all (or specified) sources. Returns number of new items."""
+        async with self._lock:
+            if self._is_refreshing:
+                logger.info("Refresh already in progress, skipping")
+                return 0
+            self._is_refreshing = True
+
+        try:
+            sources_to_fetch = sources or SOURCES
+            logger.info("Refreshing %d sources...", len(sources_to_fetch))
+            new_items = await fetch_all_sources(sources_to_fetch)
+
+            async with self._lock:
+                # Merge with existing, keeping existing items not in new batch
+                existing_ids = {item["id"] for item in new_items}
+                kept_old = [i for i in self._items if i["id"] not in existing_ids]
+                self._items = sorted(
+                    new_items + kept_old,
+                    key=lambda x: x["published_at"],
+                    reverse=True,
+                )[:2000]  # cap at 2000 items
+                self._last_refresh = datetime.now(timezone.utc)
+                self._refresh_count += 1
+
+                # Update source stats
+                counts: dict[str, int] = {}
+                for item in new_items:
+                    counts[item["source_id"]] = counts.get(item["source_id"], 0) + 1
+                for sid, count in counts.items():
+                    self._source_stats[sid] = {
+                        "count": count,
+                        "last_refresh": self._last_refresh.isoformat(),
+                    }
+
+                logger.info(
+                    "Refresh complete: %d new items, %d total in cache",
+                    len(new_items),
+                    len(self._items),
+                )
+                return len(new_items)
+        except Exception as exc:
+            logger.error("Refresh failed: %s", exc)
+            return 0
+        finally:
+            async with self._lock:
+                self._is_refreshing = False
+
+    def get_items(
+        self,
+        category: str | None = None,
+        source_id: str | None = None,
+        hours: float | None = None,
+        search: str | None = None,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> tuple[list[dict], int]:
+        """Filter and paginate items. Returns (items, total_count)."""
+        items = self._items
+
+        if category and category != "all":
+            items = [i for i in items if i["category"] == category]
+
+        if source_id and source_id != "all":
+            items = [i for i in items if i["source_id"] == source_id]
+
+        if hours is not None:
+            cutoff = datetime.now(timezone.utc).timestamp() - (hours * 3600)
+            filtered: list[dict] = []
+            for item in items:
+                try:
+                    pub = datetime.fromisoformat(item["published_at"])
+                    if pub.timestamp() >= cutoff:
+                        filtered.append(item)
+                except Exception:
+                    filtered.append(item)
+            items = filtered
+
+        if search:
+            q = search.lower()
+            items = [
+                i
+                for i in items
+                if q in i["title"].lower()
+                or q in (i.get("summary") or "").lower()
+                or any(q in tag for tag in i.get("tags", []))
+            ]
+
+        total = len(items)
+        return items[offset : offset + limit], total
+
+
+# Singleton
+cache = FeedCache()
