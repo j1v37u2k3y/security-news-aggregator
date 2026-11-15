@@ -153,7 +153,7 @@ export function FeedGrid({ items, isLoading, hasMore, error, onLoadMore, onRetry
 
       {error && error.kind === "more" && <InlineError error={error} onRetry={onRetry} />}
 
-      {hasMore && !isLoading && !error && (
+      {hasMore && !isLoading && error?.kind !== "more" && (
         <div className="flex justify-center pt-2 pb-8">
           <button
             onClick={onLoadMore}

@@ -10,6 +10,8 @@ from sources import SOURCES, FeedSource
 
 logger = logging.getLogger(__name__)
 
+MAX_ITEMS = 2000
+
 
 def _recency_key(item: dict) -> tuple[int, float]:
     """Sort key: newest dated items first, then undated items.
@@ -73,7 +75,8 @@ class FeedCache:
                 # Merge with existing, keeping existing items not in new batch
                 existing_ids = {item["id"] for item in new_items}
                 kept_old = [i for i in self._items if i["id"] not in existing_ids]
-                self._items = sorted(new_items + kept_old, key=_recency_key)[:2000]  # cap at 2000 items
+                kept_old = sorted(kept_old, key=_recency_key)[: max(0, MAX_ITEMS - len(new_items))]
+                self._items = sorted(new_items + kept_old, key=_recency_key)[:MAX_ITEMS]
                 self._last_refresh = datetime.now(timezone.utc)
                 self._refresh_count += 1
 
