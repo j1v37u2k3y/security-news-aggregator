@@ -110,8 +110,9 @@ async def fetch_rss(source: FeedSource, client: httpx.AsyncClient) -> FetchResul
         resp = await client.get(source.feed_url, headers=HEADERS, timeout=TIMEOUT, follow_redirects=True)
         resp.raise_for_status()
         parsed = feedparser.parse(resp.text)
-        if parsed.bozo and not parsed.entries:
-            # e.g. an HTML challenge/landing page served with HTTP 200
+        if not parsed.entries and (parsed.bozo or not parsed.get("version")):
+            # e.g. an HTML challenge/landing page served with HTTP 200;
+            # feedparser reports no feed version for well-formed HTML
             logger.warning("Unparseable feed from %s (%s): %s", source.name, source.feed_url, parsed.get("bozo_exception"))
             return FetchResult(source.id, error="Not a valid RSS/Atom feed")
         for entry in parsed.entries:
