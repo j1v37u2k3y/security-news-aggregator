@@ -61,7 +61,7 @@ export function Header({
           <span className="font-mono font-medium text-white text-sm tracking-tight">
             SecFeed
           </span>
-          <span className="text-surface-4 text-xs font-mono hidden sm:inline">
+          <span className="text-slate-600 text-xs font-mono hidden sm:inline">
             // security news aggregator
           </span>
         </div>
@@ -79,9 +79,9 @@ export function Header({
               />
               {status.total_items.toLocaleString()} items
             </span>
-            <span className="text-surface-4">·</span>
+            <span className="text-slate-600">·</span>
             <span>{status.source_count} sources</span>
-            <span className="text-surface-4">·</span>
+            <span className="text-slate-600">·</span>
             <span>refreshed {formatRelativeTime(status.last_refresh)}</span>
           </div>
         )}

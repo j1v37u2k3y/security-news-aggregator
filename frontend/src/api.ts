@@ -2,6 +2,31 @@ import type { FeedsResponse, Filters, RECENCY_HOURS, Source, Status } from "./ty
 
 const BASE = "/api";
 
+/** Error raised for a non-2xx API response. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+/** Turn any thrown value from the API client into a short, human-readable message. */
+export function describeError(err: unknown): string {
+  if (err instanceof ApiError) {
+    // A reverse proxy answers 502-504 when the backend process is down.
+    if (err.status >= 502 && err.status <= 504) return `Can't reach the SecFeed backend (HTTP ${err.status}).`;
+    if (err.status >= 500) return `The SecFeed backend hit an error (HTTP ${err.status}).`;
+    return `The SecFeed backend rejected the request (HTTP ${err.status}).`;
+  }
+  // fetch() rejects with a TypeError when the server is unreachable.
+  if (err instanceof TypeError) return "Can't reach the SecFeed backend.";
+  if (err instanceof Error && err.message) return err.message;
+  return "Something went wrong.";
+}
+
 async function get<T>(path: string, params?: Record<string, string | number | undefined>): Promise<T> {
   const url = new URL(BASE + path, window.location.origin);
   if (params) {
@@ -12,7 +37,7 @@ async function get<T>(path: string, params?: Record<string, string | number | un
     }
   }
   const res = await fetch(url.toString());
-  if (!res.ok) throw new Error(`API error ${res.status}: ${await res.text()}`);
+  if (!res.ok) throw new ApiError(res.status, `API error ${res.status}: ${await res.text()}`);
   return res.json() as Promise<T>;
 }
 
@@ -43,6 +68,6 @@ export async function fetchStatus(): Promise<Status> {
 
 export async function triggerRefresh(): Promise<{ success: boolean; new_items: number; message: string }> {
   const res = await fetch(BASE + "/refresh", { method: "POST" });
-  if (!res.ok) throw new Error(`Refresh failed: ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, `Refresh failed: ${res.status}`);
   return res.json();
 }

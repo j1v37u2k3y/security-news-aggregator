@@ -7,7 +7,8 @@ export interface FeedItem {
   source: string;
   source_id: string;
   category: Category;
-  published_at: string;
+  /** ISO 8601 UTC, or null when the feed supplied no usable publish date. */
+  published_at: string | null;
   summary?: string;
   tags: string[];
   severity?: "critical" | "high" | "medium" | "low" | null;
@@ -25,6 +26,13 @@ export interface FeedsResponse {
   last_refresh: string | null;
 }
 
+/**
+ * Result of the most recent fetch of a source:
+ * ok = returned items, empty = fetched fine but returned nothing,
+ * error = the fetch failed, pending = not fetched yet.
+ */
+export type SourceHealth = "ok" | "empty" | "error" | "pending";
+
 export interface Source {
   id: string;
   name: string;
@@ -34,6 +42,10 @@ export interface Source {
   enabled: boolean;
   item_count: number;
   last_refresh: string | null;
+  health: SourceHealth;
+  error: string | null;
+  last_success: string | null;
+  undated_count: number;
 }
 
 export interface Status {
@@ -99,3 +111,12 @@ export const CATEGORY_META: Record<
     dotColor: "bg-purple-400",
   },
 };
+
+/**
+ * A failed feed request. `kind` says what to retry: the initial/filtered load,
+ * the next page ("load more"), or a manual/auto refresh.
+ */
+export interface FeedError {
+  kind: "load" | "more" | "refresh";
+  message: string;
+}

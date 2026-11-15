@@ -9,11 +9,12 @@ function formatAge(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m`;
+  if (mins < 60) return `${mins}m ago`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h`;
+  if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
-  return `${days}d`;
+  if (days < 30) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 }
 
 function formatDate(iso: string): string {
@@ -34,7 +35,7 @@ function SeverityBadge({ severity }: { severity: string }) {
   };
   const cls = colors[severity] ?? "bg-slate-500/20 text-slate-400 border-slate-500/30";
   return (
-    <span className={`px-1.5 py-0.5 text-[10px] font-mono font-medium uppercase rounded border ${cls}`}>
+    <span className={`px-1.5 py-0.5 text-[11px] font-mono font-medium uppercase rounded border ${cls}`}>
       {severity}
     </span>
   );
@@ -42,10 +43,9 @@ function SeverityBadge({ severity }: { severity: string }) {
 
 export function FeedCard({ item }: FeedCardProps) {
   const meta = CATEGORY_META[item.category];
-  const age = formatAge(item.published_at);
 
   return (
-    <article className="group relative bg-surface-2 border border-border hover:border-border-bright rounded-lg p-4 transition-all hover:bg-surface-3 flex flex-col gap-3">
+    <article className="group relative bg-surface-2 border border-border hover:border-border-bright rounded-lg p-5 transition-all hover:bg-surface-3 flex flex-col gap-3">
       {/* Actively exploited accent */}
       {item.is_actively_exploited && (
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-red-500 to-orange-500 rounded-t-lg" />
@@ -89,13 +89,22 @@ export function FeedCard({ item }: FeedCardProps) {
         <div className="flex-1" />
 
         {/* Time */}
-        <time
-          dateTime={item.published_at}
-          title={formatDate(item.published_at)}
-          className="text-[11px] font-mono text-slate-500 shrink-0"
-        >
-          {age}
-        </time>
+        {item.published_at ? (
+          <time
+            dateTime={item.published_at}
+            title={formatDate(item.published_at)}
+            className="text-xs text-slate-400 shrink-0 tabular-nums"
+          >
+            {formatAge(item.published_at)}
+          </time>
+        ) : (
+          <span
+            title="This source didn't provide a publish date, so it's listed after dated items"
+            className="text-xs text-slate-500 italic shrink-0"
+          >
+            undated
+          </span>
+        )}
       </div>
 
       {/* Title */}
@@ -103,47 +112,49 @@ export function FeedCard({ item }: FeedCardProps) {
         href={item.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="block group-hover:text-white text-slate-100 font-medium leading-snug line-clamp-2 transition-colors"
+        className="block group-hover:text-white text-slate-50 text-[15px] font-semibold leading-snug line-clamp-3 transition-colors focus:outline-none focus-visible:underline"
       >
         {item.title}
       </a>
 
       {/* Summary */}
       {item.summary && (
-        <p className="text-xs text-slate-400 leading-relaxed line-clamp-3">{item.summary}</p>
+        <p className="text-[13px] text-slate-400 leading-relaxed line-clamp-3">{item.summary}</p>
       )}
 
       {/* Required action (CISA KEV) */}
       {item.required_action && (
-        <div className="text-xs text-orange-300/80 bg-orange-500/5 border border-orange-500/10 rounded px-2.5 py-1.5">
+        <div className="text-[13px] leading-relaxed text-orange-200/90 bg-orange-500/5 border border-orange-500/15 rounded px-3 py-2">
           <span className="font-mono text-orange-400 font-medium">Action required: </span>
           {item.required_action}
         </div>
       )}
 
       {/* Footer: source + tags */}
-      <div className="flex items-center gap-2 flex-wrap mt-auto pt-1">
-        <span className="text-[11px] font-mono text-slate-500">{item.source}</span>
+      <div className="flex items-center gap-2 mt-auto pt-2 border-t border-border/60">
+        <span className="text-xs font-medium text-slate-300 shrink-0">{item.source}</span>
 
-        {item.tags
-          .filter((t) => !["news", "exploits", "tools", "intel", "community"].includes(t))
-          .slice(0, 4)
-          .map((tag) => (
-            <span
-              key={tag}
-              className="text-[10px] font-mono text-slate-600 bg-surface-1 px-1.5 py-0.5 rounded border border-border/50"
-            >
-              #{tag}
-            </span>
-          ))}
+        {/* Tags clip rather than wrap so the footer stays one tidy line */}
+        <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
+          {item.tags
+            .filter((t) => !["news", "exploits", "tools", "intel", "community"].includes(t))
+            .slice(0, 4)
+            .map((tag) => (
+              <span
+                key={tag}
+                className="shrink-0 text-[11px] font-mono text-slate-500 bg-surface-1 px-1.5 py-0.5 rounded border border-border/50"
+              >
+                #{tag}
+              </span>
+            ))}
+        </div>
 
         {/* External link icon */}
-        <div className="flex-1" />
         <a
           href={item.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-slate-600 hover:text-slate-400 transition-colors"
+          className="ml-auto shrink-0 text-slate-500 hover:text-slate-300 transition-colors"
           aria-label="Open in new tab"
         >
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -70,7 +70,7 @@ class FeedItemResponse(BaseModel):
     source: str
     source_id: str
     category: str
-    published_at: str
+    published_at: str | None = None  # None when the feed supplied no usable date
     summary: str | None = None
     tags: list[str] = []
     severity: str | None = None
@@ -88,6 +88,9 @@ class FeedsResponse(BaseModel):
     last_refresh: str | None
 
 
+SourceHealth = Literal["ok", "empty", "error", "pending"]
+
+
 class SourceResponse(BaseModel):
     id: str
     name: str
@@ -97,6 +100,18 @@ class SourceResponse(BaseModel):
     enabled: bool
     item_count: int
     last_refresh: str | None
+    health: SourceHealth  # pending = not fetched yet; empty = fetched OK but returned nothing
+    error: str | None = None  # why the most recent fetch failed
+    last_success: str | None = None
+    undated_count: int = 0  # items in the last fetch that carried no publish date
+
+
+def _source_health(stat: dict) -> SourceHealth:
+    if not stat:
+        return "pending"
+    if stat.get("error"):
+        return "error"
+    return "ok" if stat.get("count", 0) > 0 else "empty"
 
 
 class StatusResponse(BaseModel):
@@ -162,6 +177,10 @@ async def get_sources():
                 enabled=s.enabled,
                 item_count=stat.get("count", 0),
                 last_refresh=stat.get("last_refresh"),
+                health=_source_health(stat),
+                error=stat.get("error"),
+                last_success=stat.get("last_success"),
+                undated_count=stat.get("undated_count", 0),
             )
         )
     return result
