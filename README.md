@@ -57,7 +57,7 @@ rm -rf backend/venv
 | Method | Path           | Description                                                                      |
 |--------|----------------|----------------------------------------------------------------------------------|
 | GET    | `/api/feeds`   | Paginated feed items with filtering (`category`, `source_id`, `hours`, `search`) |
-| GET    | `/api/sources` | All sources with item counts                                                     |
+| GET    | `/api/sources` | All sources with item counts and fetch health (`ok`/`empty`/`error`/`pending`)   |
 | GET    | `/api/status`  | Cache stats and refresh state                                                    |
 | POST   | `/api/refresh` | Trigger manual feed refresh                                                      |
 | GET    | `/api/health`  | Health check                                                                     |
