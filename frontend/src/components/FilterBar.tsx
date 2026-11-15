@@ -80,6 +80,7 @@ export function FilterBar({ filters, sources, totalCount, onChange }: FilterBarP
               </svg>
               <input
                 type="text"
+                aria-label="Search"
                 placeholder="Search titles, CVEs, keywords…"
                 value={filters.search}
                 onChange={(e) => set({ search: e.target.value })}
@@ -88,6 +89,7 @@ export function FilterBar({ filters, sources, totalCount, onChange }: FilterBarP
               {filters.search && (
                 <button
                   onClick={() => set({ search: "" })}
+                  aria-label="Clear search"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300"
                 >
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -112,21 +114,21 @@ export function FilterBar({ filters, sources, totalCount, onChange }: FilterBarP
               <option value="all">All sources</option>
               {activeSources.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({s.item_count})
+                  {s.health === "error" ? `⚠ ${s.name} (failing)` : `${s.name} (${s.item_count})`}
                 </option>
               ))}
             </select>
           </div>
 
           {/* Recency filter */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0 max-w-full">
             <span className="text-xs text-slate-500 font-mono">recency</span>
-            <div className="flex items-center gap-0.5 bg-surface-2 rounded-lg p-0.5 border border-border">
+            <div className="flex items-center gap-0.5 bg-surface-2 rounded-lg p-0.5 border border-border overflow-x-auto">
               {RECENCY_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
                   onClick={() => set({ recency: opt.value })}
-                  className={`px-2.5 py-1 rounded text-xs font-mono transition-all ${
+                  className={`px-2.5 py-1 rounded text-xs font-mono whitespace-nowrap transition-all ${
                     filters.recency === opt.value
                       ? "bg-surface-3 text-white"
                       : "text-slate-400 hover:text-slate-200"

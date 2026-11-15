@@ -1,8 +1,12 @@
 """
 Feed fetching logic: RSS/Atom, Reddit, CISA KEV JSON, and Hacker News.
 """
+import asyncio
 import hashlib
+import html
 import logging
+import re
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -28,57 +32,89 @@ def _make_id(source_id: str, url: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
-def _parse_date(date_str: str | None) -> str:
-    """Parse various date formats to ISO 8601 UTC string."""
+def _parse_date(date_str: str | None) -> str | None:
+    """Parse various date formats to an ISO 8601 UTC string.
+
+    Returns None when the value is missing or unparseable. Callers must not
+    substitute the current time: an undated item stamped "now" would sort above
+    every genuinely recent item.
+    """
     if not date_str:
-        return datetime.now(timezone.utc).isoformat()
+        return None
     try:
         dt = parsedate_to_datetime(date_str)
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
         return dt.astimezone(timezone.utc).isoformat()
     except Exception:
         pass
-    try:
-        for fmt in ("%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d"):
-            try:
-                dt = datetime.strptime(date_str.strip(), fmt)
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
-                return dt.astimezone(timezone.utc).isoformat()
-            except ValueError:
-                continue
-    except Exception:
-        pass
-    return datetime.now(timezone.utc).isoformat()
+    for fmt in ("%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%d"):
+        try:
+            dt = datetime.strptime(date_str.strip(), fmt)
+        except ValueError:
+            continue
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
+    return None
 
 
-def _struct_time_to_iso(t: Any) -> str:
-    """Convert feedparser struct_time to ISO string."""
+def _struct_time_to_iso(t: Any) -> str | None:
+    """Convert a feedparser struct_time (already UTC) to an ISO string, or None."""
     if t is None:
-        return datetime.now(timezone.utc).isoformat()
+        return None
     try:
-        dt = datetime(*t[:6], tzinfo=timezone.utc)
-        return dt.isoformat()
+        return datetime(*t[:6], tzinfo=timezone.utc).isoformat()
     except Exception:
-        return datetime.now(timezone.utc).isoformat()
+        return None
 
 
 def _strip_html(text: str | None) -> str:
     """Naive HTML tag stripper for summaries."""
     if not text:
         return ""
-    import re
     clean = re.sub(r"<[^>]+>", " ", text)
+    # Decode entities (&amp;, &#32;, ...) so they don't show up literally in the UI.
+    # Two passes: some feeds double-encode (e.g. "&#x26;#39;" -> "&#39;" -> "'").
+    clean = html.unescape(html.unescape(clean))
     clean = re.sub(r"\s+", " ", clean).strip()
     return clean[:500]
 
 
-async def fetch_rss(source: FeedSource, client: httpx.AsyncClient) -> list[dict]:
-    """Fetch and parse an RSS/Atom feed. Returns list of raw item dicts."""
+@dataclass
+class FetchResult:
+    """Outcome of fetching one source: its items, or why it failed."""
+
+    source_id: str
+    items: list[dict] = field(default_factory=list)
+    error: str | None = None
+
+
+def _describe_error(exc: Exception) -> str:
+    """Short, human-readable reason a fetch failed."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        resp = exc.response
+        return f"HTTP {resp.status_code} {resp.reason_phrase}".strip()
+    if isinstance(exc, httpx.TimeoutException):
+        return "Timed out"
+    if isinstance(exc, httpx.ConnectError):
+        return "Connection failed"
+    msg = str(exc).strip() or type(exc).__name__
+    return msg[:200]
+
+
+async def fetch_rss(source: FeedSource, client: httpx.AsyncClient) -> FetchResult:
+    """Fetch and parse an RSS/Atom feed."""
     items: list[dict] = []
     try:
         resp = await client.get(source.feed_url, headers=HEADERS, timeout=TIMEOUT, follow_redirects=True)
         resp.raise_for_status()
         parsed = feedparser.parse(resp.text)
+        if not parsed.entries and (parsed.bozo or not parsed.get("version")):
+            # e.g. an HTML challenge/landing page served with HTTP 200;
+            # feedparser reports no feed version for well-formed HTML
+            logger.warning("Unparseable feed from %s (%s): %s", source.name, source.feed_url, parsed.get("bozo_exception"))
+            return FetchResult(source.id, error="Not a valid RSS/Atom feed")
         for entry in parsed.entries:
             link = entry.get("link") or entry.get("id", "")
             if not link:
@@ -110,10 +146,11 @@ async def fetch_rss(source: FeedSource, client: httpx.AsyncClient) -> list[dict]
             )
     except Exception as exc:
         logger.warning("Failed to fetch %s (%s): %s", source.name, source.feed_url, exc)
-    return items
+        return FetchResult(source.id, error=_describe_error(exc))
+    return FetchResult(source.id, items)
 
 
-async def fetch_cisa_kev(source: FeedSource, client: httpx.AsyncClient) -> list[dict]:
+async def fetch_cisa_kev(source: FeedSource, client: httpx.AsyncClient) -> FetchResult:
     """Fetch CISA Known Exploited Vulnerabilities catalog."""
     items: list[dict] = []
     try:
@@ -149,10 +186,11 @@ async def fetch_cisa_kev(source: FeedSource, client: httpx.AsyncClient) -> list[
             )
     except Exception as exc:
         logger.warning("Failed to fetch CISA KEV: %s", exc)
-    return items
+        return FetchResult(source.id, error=_describe_error(exc))
+    return FetchResult(source.id, items)
 
 
-async def fetch_source(source: FeedSource, client: httpx.AsyncClient) -> list[dict]:
+async def fetch_source(source: FeedSource, client: httpx.AsyncClient) -> FetchResult:
     """Dispatch to the right fetcher based on feed type."""
     if source.feed_type == "json" and source.id == "cisa-kev":
         return await fetch_cisa_kev(source, client)
@@ -161,20 +199,24 @@ async def fetch_source(source: FeedSource, client: httpx.AsyncClient) -> list[di
         return await fetch_rss(source, client)
 
 
-async def fetch_all_sources(sources: list[FeedSource]) -> list[dict]:
-    """Fetch all sources concurrently. Returns merged list of items."""
+async def fetch_all_sources(sources: list[FeedSource]) -> tuple[list[dict], dict[str, FetchResult]]:
+    """Fetch all enabled sources concurrently.
+
+    Returns the merged, de-duplicated items plus a per-source FetchResult so the
+    caller can tell a failed source apart from one that is legitimately empty.
+    """
+    enabled = [s for s in sources if s.enabled]
     async with httpx.AsyncClient() as client:
-        import asyncio
+        results = await asyncio.gather(*(fetch_source(s, client) for s in enabled), return_exceptions=True)
 
-        tasks = [fetch_source(s, client) for s in sources if s.enabled]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-
+    by_source: dict[str, FetchResult] = {}
     merged: list[dict] = []
-    for r in results:
-        if isinstance(r, Exception):
-            logger.error("Fetch task failed: %s", r)
-        elif isinstance(r, list):
-            merged.extend(r)
+    for source, r in zip(enabled, results):
+        if isinstance(r, BaseException):
+            logger.error("Fetch task for %s failed: %s", source.id, r)
+            r = FetchResult(source.id, error=_describe_error(r) if isinstance(r, Exception) else type(r).__name__)
+        by_source[source.id] = r
+        merged.extend(r.items)
 
     # Deduplicate by id, keeping first occurrence
     seen: set[str] = set()
@@ -184,4 +226,4 @@ async def fetch_all_sources(sources: list[FeedSource]) -> list[dict]:
             seen.add(item["id"])
             deduped.append(item)
 
-    return deduped
+    return deduped, by_source

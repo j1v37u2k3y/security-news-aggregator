@@ -10,6 +10,23 @@ from sources import SOURCES, FeedSource
 
 logger = logging.getLogger(__name__)
 
+MAX_ITEMS = 2000
+
+
+def _recency_key(item: dict) -> tuple[int, float]:
+    """Sort key: newest dated items first, then undated items.
+
+    Undated items keep their relative fetch order (sorted() is stable) instead of
+    masquerading as brand-new.
+    """
+    pub = item.get("published_at")
+    if not pub:
+        return (1, 0.0)
+    try:
+        return (0, -datetime.fromisoformat(pub).timestamp())
+    except ValueError:
+        return (1, 0.0)
+
 
 class FeedCache:
     def __init__(self) -> None:
@@ -18,7 +35,8 @@ class FeedCache:
         self._refresh_count: int = 0
         self._is_refreshing: bool = False
         self._lock = asyncio.Lock()
-        self._source_stats: dict[str, dict] = {}  # source_id -> {count, last_refresh, error}
+        # source_id -> {count, undated_count, last_refresh, last_success, error}
+        self._source_stats: dict[str, dict] = {}
 
     @property
     def items(self) -> list[dict]:
@@ -51,28 +69,28 @@ class FeedCache:
         try:
             sources_to_fetch = sources or SOURCES
             logger.info("Refreshing %d sources...", len(sources_to_fetch))
-            new_items = await fetch_all_sources(sources_to_fetch)
+            new_items, results = await fetch_all_sources(sources_to_fetch)
 
             async with self._lock:
                 # Merge with existing, keeping existing items not in new batch
                 existing_ids = {item["id"] for item in new_items}
                 kept_old = [i for i in self._items if i["id"] not in existing_ids]
-                self._items = sorted(
-                    new_items + kept_old,
-                    key=lambda x: x["published_at"],
-                    reverse=True,
-                )[:2000]  # cap at 2000 items
+                kept_old = sorted(kept_old, key=_recency_key)[: max(0, MAX_ITEMS - len(new_items))]
+                self._items = sorted(new_items + kept_old, key=_recency_key)[:MAX_ITEMS]
                 self._last_refresh = datetime.now(timezone.utc)
                 self._refresh_count += 1
 
-                # Update source stats
-                counts: dict[str, int] = {}
-                for item in new_items:
-                    counts[item["source_id"]] = counts.get(item["source_id"], 0) + 1
-                for sid, count in counts.items():
+                # Update per-source stats for every source attempted, including
+                # failures, so a broken feed is distinguishable from an empty one.
+                now_iso = self._last_refresh.isoformat()
+                for sid, result in results.items():
+                    prev = self._source_stats.get(sid, {})
                     self._source_stats[sid] = {
-                        "count": count,
-                        "last_refresh": self._last_refresh.isoformat(),
+                        "count": len(result.items),
+                        "undated_count": sum(1 for i in result.items if not i.get("published_at")),
+                        "last_refresh": now_iso,
+                        "last_success": now_iso if result.error is None else prev.get("last_success"),
+                        "error": result.error,
                     }
 
                 logger.info(
@@ -110,11 +128,15 @@ class FeedCache:
             cutoff = datetime.now(timezone.utc).timestamp() - (hours * 3600)
             filtered: list[dict] = []
             for item in items:
+                # Undated items cannot be shown to fall inside the window, so
+                # they are excluded from recency-filtered views.
+                if not item.get("published_at"):
+                    continue
                 try:
                     pub = datetime.fromisoformat(item["published_at"])
-                    if pub.timestamp() >= cutoff:
-                        filtered.append(item)
-                except Exception:
+                except ValueError:
+                    continue
+                if pub.timestamp() >= cutoff:
                     filtered.append(item)
             items = filtered
 
