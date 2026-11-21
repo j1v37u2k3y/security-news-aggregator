@@ -3,5 +3,5 @@ uvicorn[standard]==0.54.0
 httpx==0.28.1
 feedparser==6.0.14
 pydantic==2.14.3
-python-dotenv==1.0.1
+python-dotenv==1.2.4
 apscheduler==3.11.3
