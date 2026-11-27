@@ -18,12 +18,13 @@ export interface FeedItem {
   required_action?: string;
 }
 
-export interface FeedsResponse {
+/** The static feeds.json payload produced by the build. Items arrive pre-sorted
+ *  (newest dated first, undated last) so the client never re-orders them. */
+export interface FeedsData {
+  /** When the build fetched the feeds (ISO 8601 UTC), or null if unknown. */
+  generated_at: string | null;
+  count: number;
   items: FeedItem[];
-  total: number;
-  offset: number;
-  limit: number;
-  last_refresh: string | null;
 }
 
 /**
@@ -46,16 +47,6 @@ export interface Source {
   error: string | null;
   last_success: string | null;
   undated_count: number;
-}
-
-export interface Status {
-  status: "idle" | "refreshing";
-  total_items: number;
-  last_refresh: string | null;
-  refresh_count: number;
-  is_refreshing: boolean;
-  source_count: number;
-  refresh_interval_minutes: number;
 }
 
 export type RecencyOption = "all" | "1h" | "6h" | "24h" | "48h" | "7d";
@@ -111,12 +102,3 @@ export const CATEGORY_META: Record<
     dotColor: "bg-purple-400",
   },
 };
-
-/**
- * A failed feed request. `kind` says what to retry: the initial/filtered load,
- * the next page ("load more"), or a manual/auto refresh.
- */
-export interface FeedError {
-  kind: "load" | "more" | "refresh";
-  message: string;
-}

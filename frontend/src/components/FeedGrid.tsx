@@ -1,22 +1,16 @@
-import type { FeedError, FeedItem } from "../types";
+import type { FeedItem } from "../types";
 import { FeedCard } from "./FeedCard";
 
 interface FeedGridProps {
   items: FeedItem[];
   isLoading: boolean;
   hasMore: boolean;
-  error: FeedError | null;
+  error: string | null;
   onLoadMore: () => void;
   onRetry: () => void;
 }
 
 const GRID = "grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4";
-
-const ERROR_TITLE: Record<FeedError["kind"], string> = {
-  load: "Couldn't load the feed",
-  more: "Couldn't load more items",
-  refresh: "Refresh failed",
-};
 
 function WarningIcon({ className }: { className: string }) {
   return (
@@ -42,41 +36,22 @@ function RetryButton({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** Full-page error shown when there is nothing to display. */
-function ErrorState({ error, onRetry }: { error: FeedError; onRetry: () => void }) {
+/** Full-page error shown when the static feed data could not be loaded. */
+function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div role="alert" className="flex flex-col items-center justify-center py-24 text-center px-4">
       <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-4">
         <WarningIcon className="w-6 h-6 text-amber-400" />
       </div>
-      <p className="text-slate-100 font-medium">{ERROR_TITLE[error.kind]}</p>
-      <p className="text-slate-400 text-sm mt-1 max-w-md">{error.message}</p>
+      <p className="text-slate-100 font-medium">Couldn&apos;t load the feed</p>
+      <p className="text-slate-400 text-sm mt-1 max-w-md">{message}</p>
       <p className="text-slate-500 text-xs mt-3 max-w-md">
-        If the backend isn&apos;t running, start it with
-        <code className="block mt-1.5 font-mono whitespace-nowrap bg-surface-2 border border-border px-2 py-1 rounded text-slate-300">
-          cd backend &amp;&amp; uvicorn main:app --reload
-        </code>
+        The feed data is published by a scheduled build. If this persists, the latest
+        build may have failed — try again shortly.
       </p>
       <div className="mt-5">
         <RetryButton onClick={onRetry} />
       </div>
-    </div>
-  );
-}
-
-/** Compact error shown alongside items that are already on screen. */
-function InlineError({ error, onRetry }: { error: FeedError; onRetry: () => void }) {
-  return (
-    <div
-      role="alert"
-      className="flex items-center gap-3 bg-amber-500/5 border border-amber-500/25 rounded-lg px-4 py-3"
-    >
-      <WarningIcon className="w-5 h-5 text-amber-400 shrink-0" />
-      <div className="flex-1 min-w-0 text-sm">
-        <span className="text-amber-200 font-medium">{ERROR_TITLE[error.kind]}.</span>{" "}
-        <span className="text-slate-400">{error.message}</span>
-      </div>
-      <RetryButton onClick={onRetry} />
     </div>
   );
 }
@@ -108,7 +83,7 @@ function Skeleton() {
 
 export function FeedGrid({ items, isLoading, hasMore, error, onLoadMore, onRetry }: FeedGridProps) {
   if (error && items.length === 0 && !isLoading) {
-    return <ErrorState error={error} onRetry={onRetry} />;
+    return <ErrorState message={error} onRetry={onRetry} />;
   }
 
   if (isLoading && items.length === 0) {
@@ -135,25 +110,20 @@ export function FeedGrid({ items, isLoading, hasMore, error, onLoadMore, onRetry
           </svg>
         </div>
         <p className="text-slate-300 font-medium">No items found</p>
-        <p className="text-slate-500 text-sm mt-1">Try adjusting your filters or refreshing the feed</p>
+        <p className="text-slate-500 text-sm mt-1">Try adjusting your filters</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      {error && error.kind !== "more" && <InlineError error={error} onRetry={onRetry} />}
-
       <div className={GRID}>
         {items.map((item) => (
           <FeedCard key={item.id} item={item} />
         ))}
-        {isLoading && Array.from({ length: 3 }).map((_, i) => <Skeleton key={`sk-${i}`} />)}
       </div>
 
-      {error && error.kind === "more" && <InlineError error={error} onRetry={onRetry} />}
-
-      {hasMore && !isLoading && error?.kind !== "more" && (
+      {hasMore && (
         <div className="flex justify-center pt-2 pb-8">
           <button
             onClick={onLoadMore}
