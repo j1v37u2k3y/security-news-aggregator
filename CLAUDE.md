@@ -69,4 +69,4 @@ Set `REFRESH_INTERVAL_MINUTES` env var (default: 15) to control background polli
 ## Tech Stack
 
 - **Backend**: FastAPI, httpx, feedparser, Pydantic v2, uvicorn
-- **Frontend**: React 18, TypeScript strict, Vite, Tailwind CSS v3
+- **Frontend**: React 19, TypeScript strict, Vite, Tailwind CSS v3
