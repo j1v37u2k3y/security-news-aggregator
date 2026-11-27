@@ -32,6 +32,24 @@ def _make_id(source_id: str, url: str) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
+_CVE_RE = re.compile(r"CVE-\d{4}-\d+", re.IGNORECASE)
+
+
+def _extract_cve_id(*texts: str | None) -> str | None:
+    """Return the first CVE identifier found across the given texts, or None.
+
+    Lets the existing CVE badge light up on any source that mentions a CVE in
+    its title or summary, not only the CISA KEV feed that sets it explicitly.
+    """
+    for text in texts:
+        if not text:
+            continue
+        match = _CVE_RE.search(text)
+        if match:
+            return match.group(0).upper()
+    return None
+
+
 def _parse_date(date_str: str | None) -> str | None:
     """Parse various date formats to an ISO 8601 UTC string.
 
@@ -120,13 +138,15 @@ async def fetch_rss(source: FeedSource, client: httpx.AsyncClient) -> FetchResul
             if not link:
                 continue
             title = entry.get("title", "Untitled")
+            # Precedence-explicit fallback chain: summary, then description, then
+            # the first content block. The empty-list fallback keeps the subscript
+            # safe when the entry carries no `content` key.
             summary_raw = (
                 entry.get("summary")
                 or entry.get("description")
-                or entry.get("content", [{}])[0].get("value", "")
-                if entry.get("content")
-                else entry.get("summary", "")
+                or (entry.get("content") or [{}])[0].get("value", "")
             )
+            summary = _strip_html(summary_raw)
             pub = _struct_time_to_iso(entry.get("published_parsed") or entry.get("updated_parsed"))
             items.append(
                 {
@@ -137,11 +157,12 @@ async def fetch_rss(source: FeedSource, client: httpx.AsyncClient) -> FetchResul
                     "source_id": source.id,
                     "category": source.category,
                     "published_at": pub,
-                    "summary": _strip_html(summary_raw),
+                    "summary": summary,
                     "tags": list(source.tags),
                     "severity": None,
                     "is_actively_exploited": False,
                     "has_poc": source.category == "exploits",
+                    "cve_id": _extract_cve_id(title, summary),
                 }
             )
     except Exception as exc:

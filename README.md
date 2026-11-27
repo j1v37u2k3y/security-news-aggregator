@@ -10,7 +10,7 @@ and community feeds. FastAPI backend with a React frontend.
 - **5 feed categories** — News, Exploits, Tools, Intel, Community
 - **Filtering & search** — Filter by category, source, recency, or keyword
 - **Auto-refresh** — Background polling every 15 minutes (configurable)
-- **CVE tracking** — Highlights actively exploited vulnerabilities from CISA KEV
+- **CVE tracking** — CVE badges on any item that mentions a CVE ID; actively exploited vulnerabilities flagged from CISA KEV
 - **Dark theme** — Built for security professionals
 
 ## Quick Start
@@ -81,4 +81,4 @@ rm -rf backend/venv
 ## Tech Stack
 
 - **Backend:** Python 3.13, FastAPI, httpx, feedparser, Pydantic v2
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS

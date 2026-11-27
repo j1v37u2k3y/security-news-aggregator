@@ -5,6 +5,22 @@ interface FeedCardProps {
   item: FeedItem;
 }
 
+/**
+ * Return the URL only when it is an absolute http(s) link, otherwise undefined.
+ * Feeds are untrusted input: a malicious or compromised feed could supply a
+ * `javascript:` (or other scheme) URL that would execute on click if rendered
+ * straight into an href.
+ */
+function safeHref(url: string): string | undefined {
+  try {
+    const { protocol } = new URL(url);
+    if (protocol === "http:" || protocol === "https:") return url;
+  } catch {
+    // Malformed or relative URL — reject it.
+  }
+  return undefined;
+}
+
 function formatAge(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60000);
@@ -43,6 +59,7 @@ function SeverityBadge({ severity }: { severity: string }) {
 
 export function FeedCard({ item }: FeedCardProps) {
   const meta = CATEGORY_META[item.category];
+  const href = safeHref(item.url);
 
   return (
     <article className="group relative bg-surface-2 border border-border hover:border-border-bright rounded-lg p-5 transition-all hover:bg-surface-3 flex flex-col gap-3">
@@ -108,14 +125,23 @@ export function FeedCard({ item }: FeedCardProps) {
       </div>
 
       {/* Title */}
-      <a
-        href={item.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="block group-hover:text-white text-slate-50 text-[15px] font-semibold leading-snug line-clamp-3 transition-colors focus:outline-none focus-visible:underline"
-      >
-        {item.title}
-      </a>
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block group-hover:text-white text-slate-50 text-[15px] font-semibold leading-snug line-clamp-3 transition-colors focus:outline-none focus-visible:underline"
+        >
+          {item.title}
+        </a>
+      ) : (
+        <span
+          title="This item's link was omitted because it isn't a valid http(s) URL"
+          className="block text-slate-50 text-[15px] font-semibold leading-snug line-clamp-3"
+        >
+          {item.title}
+        </span>
+      )}
 
       {/* Summary */}
       {item.summary && (
@@ -149,23 +175,25 @@ export function FeedCard({ item }: FeedCardProps) {
             ))}
         </div>
 
-        {/* External link icon */}
-        <a
-          href={item.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="ml-auto shrink-0 text-slate-500 hover:text-slate-300 transition-colors"
-          aria-label="Open in new tab"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-            />
-          </svg>
-        </a>
+        {/* External link icon — only when the URL is a safe http(s) link */}
+        {href && (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-auto shrink-0 text-slate-500 hover:text-slate-300 transition-colors"
+            aria-label="Open in new tab"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+              />
+            </svg>
+          </a>
+        )}
       </div>
     </article>
   );
