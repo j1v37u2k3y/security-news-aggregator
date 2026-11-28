@@ -1,11 +1,17 @@
 """
 Source definitions for the security news aggregator.
-Derived from research/security-aggregator-sources.md and research/security-news-feeds.md
 """
 from dataclasses import dataclass, field
 from typing import Literal
 
 Category = Literal["news", "exploits", "tools", "intel", "community"]
+
+# How each source's feed is fetched:
+#   rss         — RSS/Atom, parsed by feedparser
+#   json        — CISA KEV JSON catalog
+#   hackernews  — Hacker News first-party Algolia search API
+#   osv         — OSV.dev (recent GitHub Security Advisories)
+FeedType = Literal["rss", "json", "hackernews", "osv"]
 
 
 @dataclass
@@ -15,9 +21,9 @@ class FeedSource:
     url: str  # Homepage URL
     feed_url: str  # RSS/Atom/JSON feed URL
     category: Category
-    feed_type: Literal["rss", "json", "reddit", "hackernews"] = "rss"
+    feed_type: FeedType = "rss"
     tags: list[str] = field(default_factory=list)
-    refresh_minutes: int = 15  # How often to poll this feed
+    refresh_minutes: int = 15  # Advisory poll cadence (CI schedule drives actual refresh)
     enabled: bool = True
 
 
@@ -124,15 +130,6 @@ SOURCES: list[FeedSource] = [
         refresh_minutes=30,
     ),
     FeedSource(
-        id="packetstorm",
-        name="PacketStorm Security",
-        url="https://packetstormsecurity.com/",
-        feed_url="https://rss.packetstormsecurity.com/files/",
-        category="exploits",
-        tags=["exploits", "tools", "advisories", "whitepapers"],
-        refresh_minutes=30,
-    ),
-    FeedSource(
         id="zdi",
         name="Zero Day Initiative",
         url="https://www.zerodayinitiative.com/advisories/published/",
@@ -152,10 +149,14 @@ SOURCES: list[FeedSource] = [
     ),
     FeedSource(
         id="github-advisories",
-        name="GitHub Security Advisories",
-        url="https://github.com/advisories",
-        feed_url="https://github.com/advisories.atom",
+        name="OSV Security Advisories",
+        url="https://osv.dev/",
+        # The github.com/advisories.atom feed was retired. OSV.dev aggregates the
+        # same OSS package advisories (GHSA, GO, RUSTSEC, …); we read the most
+        # recently modified ones from its reverse-chronological index.
+        feed_url="https://storage.googleapis.com/osv-vulnerabilities/modified_id.csv",
         category="exploits",
+        feed_type="osv",
         tags=["exploits", "oss", "cve", "packages"],
         refresh_minutes=30,
     ),
@@ -239,29 +240,12 @@ SOURCES: list[FeedSource] = [
         id="hn-security",
         name="Hacker News (Security)",
         url="https://news.ycombinator.com/",
-        feed_url="https://hnrss.org/newest?q=security+OR+CVE+OR+exploit&points=20",
+        # First-party Algolia search API: recent security stories above a points
+        # threshold. Stable and CI-friendly, unlike the third-party hnrss proxy.
+        feed_url="https://hn.algolia.com/api/v1/search_by_date?tags=story&query=security&numericFilters=points%3E20&hitsPerPage=50",
         category="community",
+        feed_type="hackernews",
         tags=["community", "hackernews", "discussion"],
-        refresh_minutes=30,
-    ),
-    FeedSource(
-        id="reddit-netsec",
-        name="r/netsec",
-        url="https://www.reddit.com/r/netsec/",
-        feed_url="https://www.reddit.com/r/netsec/.rss?limit=25",
-        category="community",
-        feed_type="reddit",
-        tags=["community", "reddit", "research", "tools"],
-        refresh_minutes=30,
-    ),
-    FeedSource(
-        id="reddit-cybersecurity",
-        name="r/cybersecurity",
-        url="https://www.reddit.com/r/cybersecurity/",
-        feed_url="https://www.reddit.com/r/cybersecurity/.rss?limit=25",
-        category="community",
-        feed_type="reddit",
-        tags=["community", "reddit", "news", "general"],
         refresh_minutes=30,
     ),
 ]

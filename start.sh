@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
-# Start both backend and frontend in parallel
+# Build the static feed data, then run the frontend dev server against it.
+# This mirrors how the site is served in production (static JSON + static app).
 
 set -e
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 
-# Set up backend venv if needed
+# Set up the backend venv if needed (used only to fetch feeds and write JSON).
 cd "$ROOT/backend"
 if [ ! -d venv ]; then
   echo "Creating backend venv..."
   python3.13 -m venv venv
 fi
 source venv/bin/activate
-if ! python3 -c "import fastapi" 2>/dev/null; then
+if ! python3 -c "import httpx" 2>/dev/null; then
   echo "Installing backend dependencies..."
   pip install -r requirements.txt
 fi
 
-# Install frontend deps if needed
+# Fetch all sources and write frontend/public/data/{feeds,sources}.json.
+echo "Fetching feeds..."
+python build_static.py
+
+# Install frontend deps if needed.
 cd "$ROOT/frontend"
 if [ ! -d node_modules ]; then
   echo "Installing frontend dependencies..."
@@ -25,20 +30,8 @@ fi
 
 echo ""
 echo "Starting SecFeed..."
-echo "  Backend:  http://localhost:8000"
 echo "  Frontend: http://localhost:5173"
+echo "  (Re-run this script to refresh the feed data.)"
 echo ""
 
-# Start backend
-cd "$ROOT/backend"
-uvicorn main:app --reload --port 8000 &
-BACKEND_PID=$!
-
-# Start frontend
-cd "$ROOT/frontend"
-npm run dev &
-FRONTEND_PID=$!
-
-# Wait and clean up on Ctrl+C
-trap "kill $BACKEND_PID $FRONTEND_PID 2>/dev/null; exit" INT TERM
-wait $BACKEND_PID $FRONTEND_PID
+npm run dev

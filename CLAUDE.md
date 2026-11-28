@@ -1,6 +1,6 @@
 # Security News Aggregator
 
-A security news aggregator with a FastAPI backend and React frontend. Pulls from 25+ sources across news, exploits, tools, threat intel, and community feeds.
+A security news aggregator with a React frontend served as a static GitHub Pages site. A scheduled GitHub Actions workflow fetches 23 sources across news, exploits, tools, threat intel, and community feeds and writes static JSON; a FastAPI backend remains as an optional local dev server.
 
 ## Quick Start
 
@@ -23,9 +23,11 @@ npm run build    # production build
 
 ```
 backend/
-├── main.py      — FastAPI app, routes, lifespan (background refresh loop)
-├── sources.py   — 26 feed source definitions (derived from research files)
-├── fetcher.py   — Async RSS/Atom + CISA KEV JSON fetching
+├── build_static.py — Standalone CI builder: writes feeds.json + sources.json
+├── main.py      — Optional FastAPI dev server (routes, background refresh loop)
+├── sources.py   — 23 feed source definitions
+├── fetcher.py   — Async RSS/Atom, CISA KEV JSON, Hacker News (Algolia), OSV.dev fetching
+├── serialize.py — Source + stats → JSON shape shared by the server and builder
 ├── cache.py     — In-memory feed cache with filtering + pagination
 └── requirements.txt
 
@@ -54,13 +56,11 @@ frontend/
 
 ## Sources
 
-Derived from `research/security-aggregator-sources.md` and `research/security-news-feeds.md`:
-
-- **News** (9): THN, BleepingComputer, Krebs, Dark Reading, SecurityWeek, Ars Technica, Schneier, SANS ISC, CyberScoop
-- **Exploits** (5): Exploit-DB, PacketStorm, ZDI, Full Disclosure, GitHub Advisories
+- **News** (10): THN, BleepingComputer, Krebs, Dark Reading, SecurityWeek, Ars Technica, Schneier, SANS ISC, CyberScoop, Help Net Security
+- **Exploits** (4): Exploit-DB, ZDI, Full Disclosure, OSV Security Advisories
 - **Tools** (3): GitHub Trending Python/Go/Rust
 - **Intel** (5): CISA KEV, Cisco Talos, Google Project Zero, CrowdStrike, Rapid7
-- **Community** (3): HN Security, r/netsec, r/cybersecurity
+- **Community** (1): Hacker News Security (Algolia API)
 
 ## Configuration
 

@@ -6,13 +6,14 @@ import logging
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from cache import cache
+from serialize import SourceHealth, serialize_source
 from sources import SOURCES, SOURCES_BY_ID
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s — %(message)s")
@@ -88,9 +89,6 @@ class FeedsResponse(BaseModel):
     last_refresh: str | None
 
 
-SourceHealth = Literal["ok", "empty", "error", "pending"]
-
-
 class SourceResponse(BaseModel):
     id: str
     name: str
@@ -104,14 +102,6 @@ class SourceResponse(BaseModel):
     error: str | None = None  # why the most recent fetch failed
     last_success: str | None = None
     undated_count: int = 0  # items in the last fetch that carried no publish date
-
-
-def _source_health(stat: dict) -> SourceHealth:
-    if not stat:
-        return "pending"
-    if stat.get("error"):
-        return "error"
-    return "ok" if stat.get("count", 0) > 0 else "empty"
 
 
 class StatusResponse(BaseModel):
@@ -164,26 +154,7 @@ async def get_feeds(
 async def get_sources():
     """Get all registered sources with their current stats."""
     stats = cache.source_stats
-    result = []
-    for s in SOURCES:
-        stat = stats.get(s.id, {})
-        result.append(
-            SourceResponse(
-                id=s.id,
-                name=s.name,
-                url=s.url,
-                category=s.category,
-                tags=s.tags,
-                enabled=s.enabled,
-                item_count=stat.get("count", 0),
-                last_refresh=stat.get("last_refresh"),
-                health=_source_health(stat),
-                error=stat.get("error"),
-                last_success=stat.get("last_success"),
-                undated_count=stat.get("undated_count", 0),
-            )
-        )
-    return result
+    return [SourceResponse(**serialize_source(s, stats.get(s.id, {}))) for s in SOURCES]
 
 
 @app.get("/api/status", response_model=StatusResponse)
