@@ -44,7 +44,7 @@ jobs:
         run: ruff check --exit-zero .
 
       - name: Import smoke test
-        run: python -c "import main"
+        run: python -c "import build_static"
 
       - name: Pytest (if tests exist)
         run: |

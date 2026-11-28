@@ -1,6 +1,6 @@
 # Security News Aggregator
 
-A security news aggregator with a React frontend served as a static GitHub Pages site. A scheduled GitHub Actions workflow fetches 23 sources across news, exploits, tools, threat intel, and community feeds and writes static JSON; a FastAPI backend remains as an optional local dev server.
+A security news aggregator with a React frontend served as a static GitHub Pages site. A scheduled GitHub Actions workflow fetches 23 sources across news, exploits, tools, threat intel, and community feeds and writes static JSON.
 
 ## Quick Start
 
@@ -8,7 +8,7 @@ A security news aggregator with a React frontend served as a static GitHub Pages
 ```bash
 cd backend
 pip install -r requirements.txt
-uvicorn main:app --reload --port 8000
+python build_static.py   # fetch sources, write frontend/public/data/*.json
 ```
 
 ### Frontend
@@ -24,10 +24,9 @@ npm run build    # production build
 ```
 backend/
 ├── build_static.py — Standalone CI builder: writes feeds.json + sources.json
-├── main.py      — Optional FastAPI dev server (routes, background refresh loop)
 ├── sources.py   — 23 feed source definitions
 ├── fetcher.py   — Async RSS/Atom, CISA KEV JSON, Hacker News (Algolia), OSV.dev fetching
-├── serialize.py — Source + stats → JSON shape shared by the server and builder
+├── serialize.py — Source + stats → JSON shape the static builder emits
 ├── cache.py     — In-memory feed cache with filtering + pagination
 └── requirements.txt
 
@@ -44,16 +43,6 @@ frontend/
 │       └── SidePanel.tsx     — Left sidebar source list (lg+ screens)
 ```
 
-## API Endpoints
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/api/feeds` | Paginated feed items; supports `category`, `source_id`, `hours`, `search`, `offset`, `limit` |
-| GET | `/api/sources` | All sources with item counts |
-| GET | `/api/status` | Cache stats, refresh state |
-| POST | `/api/refresh` | Trigger manual feed refresh |
-| GET | `/api/health` | Health check |
-
 ## Sources
 
 - **News** (10): THN, BleepingComputer, Krebs, Dark Reading, SecurityWeek, Ars Technica, Schneier, SANS ISC, CyberScoop, Help Net Security
@@ -62,11 +51,7 @@ frontend/
 - **Intel** (5): CISA KEV, Cisco Talos, Google Project Zero, CrowdStrike, Rapid7
 - **Community** (1): Hacker News Security (Algolia API)
 
-## Configuration
-
-Set `REFRESH_INTERVAL_MINUTES` env var (default: 15) to control background polling frequency.
-
 ## Tech Stack
 
-- **Backend**: FastAPI, httpx, feedparser, Pydantic v2, uvicorn
+- **Backend / fetcher**: Python 3.13, httpx, feedparser
 - **Frontend**: React 19, TypeScript strict, Vite, Tailwind CSS v3

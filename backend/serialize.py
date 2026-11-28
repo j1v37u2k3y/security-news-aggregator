@@ -1,7 +1,6 @@
 """
 Serialize source definitions plus fetch stats into the JSON shape the frontend
-reads. Shared by the live API (`main.py`) and the static builder (`build_static.py`)
-so both emit an identical source record.
+reads. Used by the static builder (`build_static.py`) to emit each source record.
 """
 from typing import Literal
 
