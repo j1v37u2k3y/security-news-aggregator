@@ -10,6 +10,46 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
+    <!--
+      Readable-mode pre-paint script. Runs before React mounts so a reader who
+      has opted in sees no flash of default styling. It reads the persisted
+      "rm:v1" value and sets the matching data-rm-* attributes on <html>; the
+      readable-mode stylesheet keys off those. A first-time visitor (no stored
+      value) gets nothing applied. Mirrors src/readable-mode/attributes.ts —
+      keep the two in sync. Kept classic (not a module) so it runs synchronously.
+    -->
+    <script>
+      (function () {
+        try {
+          var raw = window.localStorage.getItem("rm:v1");
+          if (!raw) return;
+          var s = JSON.parse(raw);
+          if (!s || typeof s !== "object") return;
+          var el = document.documentElement;
+          var active = false;
+          if (s.font === "atkinson" || s.font === "opendyslexic") {
+            el.setAttribute("data-rm-font", s.font);
+            active = true;
+          }
+          if (s.size === 112 || s.size === 125 || s.size === 150) {
+            el.setAttribute("data-rm-size", String(s.size));
+            active = true;
+          }
+          if (s.spacing === "relaxed" || s.spacing === "loose") {
+            el.setAttribute("data-rm-spacing", s.spacing);
+            active = true;
+          }
+          if (s.contrast === true) {
+            el.setAttribute("data-rm-contrast", "on");
+            active = true;
+          }
+          if (s.bionic === true) active = true;
+          if (active) el.setAttribute("data-rm", "on");
+        } catch (e) {
+          /* storage unavailable or malformed — leave the site at its defaults */
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

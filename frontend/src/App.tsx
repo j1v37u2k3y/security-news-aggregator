@@ -75,7 +75,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-surface-0 text-slate-200 font-sans">
+    <div className="rm-scope min-h-screen bg-surface-0 text-slate-200 font-sans">
       <Header generatedAt={generatedAt} totalItems={allItems.length} sourceCount={sources.length} />
 
       <FilterBar
