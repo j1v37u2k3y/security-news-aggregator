@@ -66,7 +66,7 @@ export function FeedCard({ item }: FeedCardProps) {
     <article className="rm-card group relative bg-surface-2 border border-border hover:border-border-bright rounded-lg p-5 transition-all hover:bg-surface-3 flex flex-col gap-3">
       {/* Actively exploited accent */}
       {item.is_actively_exploited && (
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-red-500 to-orange-500 rounded-t-lg" />
+        <div className="absolute top-0 left-0 right-0 h-[2px] bg-linear-to-r/srgb from-red-500 to-orange-500 rounded-t-lg" />
       )}
 
       {/* Top row: badges + time */}
@@ -131,7 +131,7 @@ export function FeedCard({ item }: FeedCardProps) {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="block group-hover:text-white text-slate-50 text-[15px] font-semibold leading-snug line-clamp-3 transition-colors focus:outline-none focus-visible:underline"
+          className="block group-hover:text-white text-slate-50 text-[15px] font-semibold leading-snug line-clamp-3 transition-colors focus:outline-hidden focus-visible:underline"
         >
           <BionicText text={item.title} />
         </a>

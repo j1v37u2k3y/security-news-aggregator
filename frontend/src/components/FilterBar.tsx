@@ -50,7 +50,7 @@ export function FilterBar({ filters, sources, totalCount, onChange }: FilterBarP
                   onClick={() => set({ category: cat.value, source_id: "all" })}
                   className={`relative flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-medium transition-all ${
                     isActive
-                      ? "bg-surface-3 text-white shadow-sm"
+                      ? "bg-surface-3 text-white shadow-xs"
                       : "text-slate-400 hover:text-slate-200 hover:bg-surface-3/50"
                   }`}
                 >
@@ -84,7 +84,7 @@ export function FilterBar({ filters, sources, totalCount, onChange }: FilterBarP
                 placeholder="Search titles, CVEs, keywords…"
                 value={filters.search}
                 onChange={(e) => set({ search: e.target.value })}
-                className="w-full bg-surface-2 border border-border focus:border-border-bright rounded-lg pl-8 pr-3 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none transition-colors"
+                className="w-full bg-surface-2 border border-border focus:border-border-bright rounded-lg pl-8 pr-3 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-hidden transition-colors"
               />
               {filters.search && (
                 <button
@@ -109,7 +109,7 @@ export function FilterBar({ filters, sources, totalCount, onChange }: FilterBarP
             <select
               value={filters.source_id}
               onChange={(e) => set({ source_id: e.target.value })}
-              className="bg-surface-2 border border-border text-slate-300 text-xs font-mono rounded-lg px-2 py-1.5 focus:outline-none focus:border-border-bright max-w-[200px]"
+              className="bg-surface-2 border border-border text-slate-300 text-xs font-mono rounded-lg px-2 py-1.5 focus:outline-hidden focus:border-border-bright max-w-[200px]"
             >
               <option value="all">All sources</option>
               {activeSources.map((s) => (
