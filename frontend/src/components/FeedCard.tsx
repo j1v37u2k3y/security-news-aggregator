@@ -1,5 +1,6 @@
 import type { FeedItem } from "../types";
 import { CATEGORY_META } from "../types";
+import { BionicText } from "../readable-mode/BionicText";
 
 interface FeedCardProps {
   item: FeedItem;
@@ -62,7 +63,7 @@ export function FeedCard({ item }: FeedCardProps) {
   const href = safeHref(item.url);
 
   return (
-    <article className="group relative bg-surface-2 border border-border hover:border-border-bright rounded-lg p-5 transition-all hover:bg-surface-3 flex flex-col gap-3">
+    <article className="rm-card group relative bg-surface-2 border border-border hover:border-border-bright rounded-lg p-5 transition-all hover:bg-surface-3 flex flex-col gap-3">
       {/* Actively exploited accent */}
       {item.is_actively_exploited && (
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-red-500 to-orange-500 rounded-t-lg" />
@@ -132,27 +133,29 @@ export function FeedCard({ item }: FeedCardProps) {
           rel="noopener noreferrer"
           className="block group-hover:text-white text-slate-50 text-[15px] font-semibold leading-snug line-clamp-3 transition-colors focus:outline-none focus-visible:underline"
         >
-          {item.title}
+          <BionicText text={item.title} />
         </a>
       ) : (
         <span
           title="This item's link was omitted because it isn't a valid http(s) URL"
           className="block text-slate-50 text-[15px] font-semibold leading-snug line-clamp-3"
         >
-          {item.title}
+          <BionicText text={item.title} />
         </span>
       )}
 
       {/* Summary */}
       {item.summary && (
-        <p className="text-[13px] text-slate-400 leading-relaxed line-clamp-3">{item.summary}</p>
+        <p className="text-[13px] text-slate-400 leading-relaxed line-clamp-3">
+          <BionicText text={item.summary} />
+        </p>
       )}
 
       {/* Required action (CISA KEV) */}
       {item.required_action && (
         <div className="text-[13px] leading-relaxed text-orange-200/90 bg-orange-500/5 border border-orange-500/15 rounded px-3 py-2">
           <span className="font-mono text-orange-400 font-medium">Action required: </span>
-          {item.required_action}
+          <BionicText text={item.required_action} />
         </div>
       )}
 

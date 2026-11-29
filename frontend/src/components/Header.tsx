@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ReadingSettings } from "./ReadingSettings";
 
 interface HeaderProps {
   /** When the static build last fetched the feeds (ISO 8601 UTC), or null. */
@@ -61,6 +62,9 @@ export function Header({ generatedAt, totalItems, sourceCount }: HeaderProps) {
           <span className="text-slate-600">·</span>
           <span>updated {formatRelativeTime(generatedAt)}</span>
         </div>
+
+        {/* Reader-controlled accessibility settings — visible on all breakpoints. */}
+        <ReadingSettings />
       </div>
     </header>
   );
