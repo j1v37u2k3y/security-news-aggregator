@@ -57,18 +57,6 @@ npm run dev                       # dev server on http://localhost:5173
 
 Or run both steps with `./start.sh` from the repo root.
 
-### Optional: live API server (for development)
-
-The backend can also run as a FastAPI server that refreshes feeds on a timer and
-serves them over `/api/*`. This is a development convenience; the published site
-does not use it.
-
-```bash
-cd backend
-source venv/bin/activate
-uvicorn main:app --reload --port 8000
-```
-
 ## Sources
 
 | Category  | Count | Examples                                                        |
@@ -94,17 +82,12 @@ uses relative asset paths, so it works at a domain root or a project subpath.
 
 ## Configuration
 
-| Env Var                    | Default | Where            | Description                               |
-|----------------------------|---------|------------------|-------------------------------------------|
-| `REFRESH_INTERVAL_MINUTES` | `15`    | live API server  | Background poll frequency (dev server only) |
-
 The published site's refresh cadence is controlled by the workflow schedule in
-`.github/workflows/pages.yml`, not this variable.
+`.github/workflows/pages.yml`.
 
 ## Tech Stack
 
-- **Backend / fetcher:** Python 3.13, httpx, feedparser, Pydantic v2 (FastAPI for
-  the optional dev server)
+- **Backend / fetcher:** Python 3.13, httpx, feedparser
 - **Frontend:** React 19, TypeScript (strict), Vite, Tailwind CSS v3
 - **CI/CD:** GitHub Actions + GitHub Pages
 
