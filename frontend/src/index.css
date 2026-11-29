@@ -1,7 +1,54 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
+/*
+ * Design tokens (CSS-first). These reproduce the v3 `tailwind.config.ts`
+ * theme.extend exactly: the five surface shades, the two border colors, and
+ * the mono/sans font stacks. In Tailwind v4 they live here as @theme variables
+ * and generate the same `bg-surface-*`, `border-border`, `border-border-bright`,
+ * `font-mono` and `font-sans` utilities the components already use.
+ */
+@theme {
+  --color-surface-0: #070710;
+  --color-surface-1: #0e0e1a;
+  --color-surface-2: #14141f;
+  --color-surface-3: #1c1c2a;
+  --color-surface-4: #242434;
+  --color-border: #2a2a3e;
+  --color-border-bright: #3a3a52;
+
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: Inter, system-ui, sans-serif;
+}
+
+/*
+ * v3-compatibility pins. Tailwind v4 changed a few Preflight defaults; these
+ * restore the exact rendering the launched (v3) site shipped with.
+ *
+ *  - Default border color: v4 Preflight uses `currentColor`; v3 used gray-200.
+ *    SecFeed sets an explicit color on every border it draws, so nothing
+ *    visibly depends on the default — this pin is belt-and-suspenders to keep
+ *    byte-for-byte parity with v3.
+ *  - Button cursor: v4 Preflight gives buttons `cursor: default`; v3 gave them
+ *    `cursor: pointer`. Every SecFeed control (category tabs, source list, load
+ *    more, the reading-settings toggle and switches) is a <button>, so this
+ *    keeps the pointer cursor the live site has.
+ */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* SecFeed base styles (unchanged from v3). */
 @layer base {
   html {
     background-color: #070710;
@@ -27,21 +74,5 @@
   *::-webkit-scrollbar-thumb {
     background-color: #2a2a3e;
     border-radius: 3px;
-  }
-}
-
-@layer utilities {
-  .line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .line-clamp-3 {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 }
