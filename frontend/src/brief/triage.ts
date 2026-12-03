@@ -88,6 +88,10 @@ function withinWindow(
   return { items: inside(FALLBACK_WINDOW_HOURS), windowHours: FALLBACK_WINDOW_HOURS };
 }
 
+const ZDI_PREFIX = /^ZDI-\d+-\d+:\s*/i;
+/** ZDI titles lead with vendor + product line ("Oracle Outside In ..."), so key on these words. */
+const ZDI_KEY_WORDS = 2;
+
 /**
  * Best-effort product name from a feed title, used to collapse near-duplicate
  * advisories (e.g. five ZDI entries for the same product in one batch).
@@ -101,15 +105,21 @@ export function productName(title: string): string {
   }
   const stripped = cleaned
     .replace(/^\[[^\]]*\]\s*/, "") // Exploit-DB "[remote] "
-    .replace(/^ZDI-\d+-\d+:\s*/i, "") // ZDI "ZDI-26-1154: "
+    .replace(ZDI_PREFIX, "") // ZDI "ZDI-26-1154: "
     .replace(/^\([^)]*\)\s*/, ""); // "(Pwn2Own) "
   // The product usually precedes " - " (Exploit-DB) or ": " (Full Disclosure).
   return stripped.split(/\s+-\s+|:\s/)[0].trim();
 }
 
-/** Normalised grouping key: the first two words of the product name. */
+/**
+ * Normalised grouping key: the full product name (or the whole title when no
+ * product delimiter is present), except ZDI titles, which group on their
+ * leading vendor + product words.
+ */
 export function productKey(title: string): string {
-  return productName(title).toLowerCase().split(/\s+/).slice(0, 2).join(" ");
+  const key = productName(title).toLowerCase();
+  if (!ZDI_PREFIX.test(cleanTitle(title))) return key;
+  return key.split(/\s+/).slice(0, ZDI_KEY_WORDS).join(" ");
 }
 
 function pocRank(a: FeedItem, b: FeedItem): number {

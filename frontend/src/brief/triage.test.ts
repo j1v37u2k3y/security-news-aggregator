@@ -104,6 +104,18 @@ describe("buildThreatBrief", () => {
     expect(ids.filter((id) => id === dupA.id || id === dupB.id)).toHaveLength(1);
   });
 
+  it("keeps distinct advisories that share a title prefix but no product delimiter", () => {
+    const osv = ["pkgA", "pkgB", "pkgC"].map((pkg, i) =>
+      item({ has_poc: true, source_id: "github-advisories", cve_id: `CVE-P-${i}`, title: `Path Traversal in ${pkg}` })
+    );
+    const edb = ["Foo 1.0 - SQLi", "Bar 2.1 - RCE", "Baz 3.0 - XSS"].map((rest, i) =>
+      item({ has_poc: true, source_id: "exploit-db", cve_id: `CVE-W-${i}`, title: `[webapps] WordPress Plugin ${rest}` })
+    );
+    const brief = buildThreatBrief([...osv, ...edb], NOW);
+    const ids = brief.poc.items.map((i) => i.id);
+    expect(ids).toEqual(expect.arrayContaining([...osv, ...edb].map((i) => i.id)));
+  });
+
   it("keeps PoC items within 72h, widening to 7 days only when too few", () => {
     const fresh = [1, 2, 3].map((h) => item({ has_poc: true, published_at: hoursAgo(h), title: `P${h} x` }));
     const old = item({ has_poc: true, published_at: hoursAgo(100), title: "Old x" });

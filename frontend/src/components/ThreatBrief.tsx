@@ -68,7 +68,7 @@ function BriefSection({ id, title, description, bucket, tone, emptyText }: Brief
       {bucket.items.length > 0 ? (
         <div className={GRID}>
           {bucket.items.map((item) => (
-            <FeedCard key={item.id} item={item} />
+            <FeedCard key={item.id} item={item} cleanTitles />
           ))}
         </div>
       ) : (

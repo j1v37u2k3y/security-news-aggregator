@@ -81,6 +81,9 @@ describe("App views", () => {
     expect(screen.getByRole("heading", { name: "On the radar" })).toBeInTheDocument();
     // Doubled vendor/product words are collapsed in the summary.
     expect(await screen.findByText(/most recently in TYPO3 CMS\./)).toBeInTheDocument();
+    // Brief cards show the cleaned title; KEV items carry no PoC badge.
+    expect(screen.getByText("CVE-2026-1 — TYPO3 CMS — TYPO3 CMS Injection")).toBeInTheDocument();
+    expect(screen.queryByText("PoC")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Threat brief" })).toHaveAttribute("aria-pressed", "true");
     // The brief has no filter bar and leaves out tools.
     expect(screen.queryByRole("textbox", { name: "Search" })).not.toBeInTheDocument();
@@ -97,6 +100,8 @@ describe("App views", () => {
     expect(window.location.hash).toBe("#feed");
     expect(screen.getByRole("textbox", { name: "Search" })).toBeInTheDocument();
     expect(await screen.findByText("a trending scanner repo")).toBeInTheDocument();
+    // The full feed renders titles as published.
+    expect(screen.getByText("CVE-2026-1 — TYPO3 TYPO3 CMS — TYPO3 CMS Injection")).toBeInTheDocument();
 
     await user.type(screen.getByRole("textbox", { name: "Search" }), "hospital");
     expect(screen.queryByText("a trending scanner repo")).not.toBeInTheDocument();

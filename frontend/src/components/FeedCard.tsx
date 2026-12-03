@@ -6,6 +6,8 @@ import { CopyCveButton } from "./CopyCveButton";
 
 interface FeedCardProps {
   item: FeedItem;
+  /** Collapse repeated vendor/product words in the title (threat brief only). */
+  cleanTitles?: boolean;
 }
 
 /**
@@ -60,10 +62,10 @@ function SeverityBadge({ severity }: { severity: string }) {
   );
 }
 
-export function FeedCard({ item }: FeedCardProps) {
+export function FeedCard({ item, cleanTitles = false }: FeedCardProps) {
   const meta = CATEGORY_META[item.category];
   const href = safeHref(item.url);
-  const title = cleanTitle(item.title);
+  const title = cleanTitles ? cleanTitle(item.title) : item.title;
 
   return (
     <article className="rm-card group relative bg-surface-2 border border-border hover:border-border-bright rounded-lg p-5 transition-all hover:bg-surface-3 flex flex-col gap-3">
@@ -91,9 +93,9 @@ export function FeedCard({ item }: FeedCardProps) {
         )}
 
         {/* PoC badge */}
-        {item.has_poc && (
+        {item.has_poc && !item.is_actively_exploited && (
           <span className="px-2 py-0.5 text-[11px] font-mono rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20">
-            PoC public
+            PoC
           </span>
         )}
 
