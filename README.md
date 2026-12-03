@@ -11,10 +11,14 @@ no server to run or maintain.
 - **23 curated sources** — The Hacker News, BleepingComputer, Krebs on Security,
   Dark Reading, Exploit-DB, Zero Day Initiative, CISA KEV, OSV.dev advisories,
   and more
+- **Threat brief landing view** — opens on a short "Today's read" summary and
+  three ranked buckets: actively exploited (CISA KEV), public exploit code and
+  fresh advisories, and notable news/intel. The full feed is one tab away
+  (`#feed`)
 - **5 feed categories** — News, Exploits, Tools, Intel, Community
 - **Filtering & search** — Filter by category, source, recency, or keyword
-- **CVE tracking** — CVE badges on any item that mentions a CVE ID; actively
-  exploited vulnerabilities flagged from CISA KEV
+- **CVE tracking** — CVE badges (click to copy) on any item that mentions a CVE
+  ID; actively exploited vulnerabilities flagged from CISA KEV
 - **Per-source health** — each source shows whether its last fetch succeeded,
   returned nothing, or failed
 - **Dark theme** — built for security professionals
