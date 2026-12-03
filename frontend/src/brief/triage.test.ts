@@ -116,6 +116,22 @@ describe("buildThreatBrief", () => {
     expect(ids).toEqual(expect.arrayContaining([...osv, ...edb].map((i) => i.id)));
   });
 
+  it("keeps distinct reply-thread and bracket-tagged Full Disclosure posts", () => {
+    const titles = [
+      "Re: Defense in depth -- Foo",
+      "Re: Bar RCE advisory",
+      "Fwd: Baz auth bypass",
+      "[SYSS-2026-001]: ProductA - SQLi",
+      "[SYSS-2026-002]: ProductB - XSS",
+      "[SYSS-2026-003]: ProductC - RCE",
+    ];
+    const posts = titles.map((title) => item({ has_poc: true, source_id: "fulldisclosure", title }));
+    const brief = buildThreatBrief(posts, NOW);
+    expect(brief.poc.items.map((i) => i.id)).toEqual(expect.arrayContaining(posts.map((p) => p.id)));
+    expect(productName("[SYSS-2026-001]: ProductA - SQLi")).toBe("ProductA");
+    expect(productKey("Re: Bar RCE advisory")).toBe("bar rce advisory");
+  });
+
   it("keeps PoC items within 72h, widening to 7 days only when too few", () => {
     const fresh = [1, 2, 3].map((h) => item({ has_poc: true, published_at: hoursAgo(h), title: `P${h} x` }));
     const old = item({ has_poc: true, published_at: hoursAgo(100), title: "Old x" });

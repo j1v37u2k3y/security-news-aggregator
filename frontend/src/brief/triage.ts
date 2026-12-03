@@ -104,11 +104,14 @@ export function productName(title: string): string {
     return segments[1].trim();
   }
   const stripped = cleaned
-    .replace(/^\[[^\]]*\]\s*/, "") // Exploit-DB "[remote] "
+    .replace(/^((re|fwd?)\s*:\s*)+/i, "") // mailing-list "Re: " / "Fwd: "
+    .replace(/^\[[^\]]*\]\s*/, "") // Exploit-DB "[remote] ", advisory "[SYSS-2026-001]"
+    .replace(/^:\s*/, "")
     .replace(ZDI_PREFIX, "") // ZDI "ZDI-26-1154: "
-    .replace(/^\([^)]*\)\s*/, ""); // "(Pwn2Own) "
+    .replace(/^\([^)]*\)\s*/, "") // "(Pwn2Own) "
+    .trim();
   // The product usually precedes " - " (Exploit-DB) or ": " (Full Disclosure).
-  return stripped.split(/\s+-\s+|:\s/)[0].trim();
+  return stripped.split(/\s+-\s+|:\s/)[0].trim() || stripped || cleaned;
 }
 
 /**
