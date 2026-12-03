@@ -1,6 +1,8 @@
 import type { FeedItem } from "../types";
 import { CATEGORY_META } from "../types";
 import { BionicText } from "../readable-mode/BionicText";
+import { cleanTitle } from "../titles";
+import { CopyCveButton } from "./CopyCveButton";
 
 interface FeedCardProps {
   item: FeedItem;
@@ -61,6 +63,7 @@ function SeverityBadge({ severity }: { severity: string }) {
 export function FeedCard({ item }: FeedCardProps) {
   const meta = CATEGORY_META[item.category];
   const href = safeHref(item.url);
+  const title = cleanTitle(item.title);
 
   return (
     <article className="rm-card group relative bg-surface-2 border border-border hover:border-border-bright rounded-lg p-5 transition-all hover:bg-surface-3 flex flex-col gap-3">
@@ -88,9 +91,9 @@ export function FeedCard({ item }: FeedCardProps) {
         )}
 
         {/* PoC badge */}
-        {item.has_poc && !item.is_actively_exploited && (
+        {item.has_poc && (
           <span className="px-2 py-0.5 text-[11px] font-mono rounded-full bg-orange-500/10 text-orange-400 border border-orange-500/20">
-            PoC
+            PoC public
           </span>
         )}
 
@@ -98,11 +101,7 @@ export function FeedCard({ item }: FeedCardProps) {
         {item.severity && <SeverityBadge severity={item.severity} />}
 
         {/* CVE ID */}
-        {item.cve_id && (
-          <span className="text-[11px] font-mono text-slate-400 bg-surface-1 px-1.5 py-0.5 rounded border border-border">
-            {item.cve_id}
-          </span>
-        )}
+        {item.cve_id && <CopyCveButton cveId={item.cve_id} />}
 
         <div className="flex-1" />
 
@@ -133,14 +132,14 @@ export function FeedCard({ item }: FeedCardProps) {
           rel="noopener noreferrer"
           className="block group-hover:text-white text-slate-50 text-[15px] font-semibold leading-snug line-clamp-3 transition-colors focus:outline-hidden focus-visible:underline"
         >
-          <BionicText text={item.title} />
+          <BionicText text={title} />
         </a>
       ) : (
         <span
           title="This item's link was omitted because it isn't a valid http(s) URL"
           className="block text-slate-50 text-[15px] font-semibold leading-snug line-clamp-3"
         >
-          <BionicText text={item.title} />
+          <BionicText text={title} />
         </span>
       )}
 
