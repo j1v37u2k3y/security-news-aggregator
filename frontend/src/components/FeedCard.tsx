@@ -152,14 +152,6 @@ export function FeedCard({ item, cleanTitles = false }: FeedCardProps) {
         </p>
       )}
 
-      {/* Required action (CISA KEV) */}
-      {item.required_action && (
-        <div className="text-[13px] leading-relaxed text-orange-200/90 bg-orange-500/5 border border-orange-500/15 rounded px-3 py-2">
-          <span className="font-mono text-orange-400 font-medium">Action required: </span>
-          <BionicText text={item.required_action} />
-        </div>
-      )}
-
       {/* Footer: source + tags */}
       <div className="flex items-center gap-2 mt-auto pt-2 border-t border-border/60">
         <span className="text-xs font-medium text-slate-300 shrink-0">{item.source}</span>
