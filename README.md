@@ -15,6 +15,8 @@ no server to run or maintain.
   three ranked buckets: actively exploited (CISA KEV), public exploit code and
   fresh advisories, and notable news/intel. The full feed is one tab away
   (`#feed`)
+- **Data freshness** — the brief shows the date and time the data was last
+  updated, in your local time zone, along with its age
 - **5 feed categories** — News, Exploits, Tools, Intel, Community
 - **Filtering & search** — Filter by category, source, recency, or keyword
 - **CVE tracking** — CVE badges (click to copy) on any item that mentions a CVE

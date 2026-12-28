@@ -1,13 +1,14 @@
 import { useMemo } from "react";
 import type { FeedItem } from "../types";
 import { briefAnchor, buildThreatBrief, type BriefBucket } from "../brief/triage";
+import { describeUpdateTime, useNow } from "../time";
 import { BionicText } from "../readable-mode/BionicText";
 import { FeedCard } from "./FeedCard";
 import { FeedGrid } from "./FeedGrid";
 
 interface ThreatBriefProps {
   items: FeedItem[];
-  /** Feed build time; anchors the freshness windows. */
+  /** Feed build time; shown to the reader and anchors the freshness windows. */
   generatedAt: string | null;
   isLoading: boolean;
   error: string | null;
@@ -80,6 +81,22 @@ function BriefSection({ id, title, description, bucket, tone, emptyText }: Brief
   );
 }
 
+/** When the data was last updated. Its own component so ticks don't re-render the cards. */
+function UpdatedLine({ generatedAt }: { generatedAt: string | null }) {
+  const updated = describeUpdateTime(generatedAt, useNow());
+  return (
+    <p className="mb-3 text-sm text-slate-300">
+      {updated ? (
+        <>
+          Updated <time dateTime={generatedAt ?? undefined}>{updated.absolute}</time> ({updated.relative})
+        </>
+      ) : (
+        "Update time unknown"
+      )}
+    </p>
+  );
+}
+
 /** The default landing view: a short "Today's read" plus three ranked buckets. */
 export function ThreatBrief({
   items,
@@ -117,6 +134,7 @@ export function ThreatBrief({
         <h2 id="brief-todays-read" className="text-xs font-mono font-medium uppercase tracking-wide text-slate-400 mb-2">
           Today&apos;s read
         </h2>
+        <UpdatedLine generatedAt={generatedAt} />
         <div className="space-y-1.5 text-[15px] leading-relaxed text-slate-200">
           {brief.summary.map((line) => (
             <p key={line}>

@@ -44,8 +44,8 @@ const TOOL: FeedItem = {
   category: "tools",
 };
 
-function mockFetch() {
-  const feeds: FeedsData = { generated_at: GENERATED_AT, count: 3, items: [KEV, NEWS, TOOL] };
+function mockFetch(generatedAt: string | null = GENERATED_AT) {
+  const feeds: FeedsData = { generated_at: generatedAt, count: 3, items: [KEV, NEWS, TOOL] };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
@@ -88,6 +88,25 @@ describe("App views", () => {
     // The brief has no filter bar and leaves out tools.
     expect(screen.queryByRole("textbox", { name: "Search" })).not.toBeInTheDocument();
     expect(screen.queryByText("a trending scanner repo")).not.toBeInTheDocument();
+  });
+
+  it("shows when the data was last updated on the brief and in the header", async () => {
+    mockFetch(new Date(Date.now() - 9 * 3_600_000).toISOString());
+    renderApp();
+    const line = await screen.findByText(/^Updated .*\(9h ago\)$/);
+    expect(line).toHaveTextContent(/^Updated [A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M \S+ \(9h ago\)$/);
+    expect(screen.getByText("updated 9h ago")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["missing", null],
+    ["invalid", "not a date"],
+  ])("says the update time is unknown when it is %s", async (_label, generatedAt) => {
+    mockFetch(generatedAt);
+    renderApp();
+    expect(await screen.findByText("Update time unknown")).toBeInTheDocument();
+    expect(screen.getByText("update time unknown")).toBeInTheDocument();
+    expect(screen.queryByText(/never|NaN|Invalid Date/)).not.toBeInTheDocument();
   });
 
   it("reaches the full feed in one tap and keeps the filters", async () => {
