@@ -1,7 +1,7 @@
 name: Deploy to GitHub Pages
 
 # Rebuilds the static site on every push to main (so merged work goes live
-# promptly), on a schedule (~every 20 minutes), and on demand.
+# promptly), on a schedule (see below), and on demand.
 # Each run fetches every source, writes the static JSON, builds the frontend, and
 # deploys the result to GitHub Pages. Scheduled runs fire only on the default
 # branch. Enabling Pages in repo settings is a one-time manual step.
@@ -9,7 +9,10 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "*/20 * * * *"
+    # Three times an hour, at minutes that avoid the top of the hour, when GitHub
+    # is most likely to delay or drop scheduled jobs. The schedule is best effort:
+    # runs can still start late or be skipped.
+    - cron: "13,33,53 * * * *"
   workflow_dispatch:
 
 permissions:
