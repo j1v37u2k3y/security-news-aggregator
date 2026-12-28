@@ -28,7 +28,7 @@ no server to run or maintain.
 ## How it works
 
 ```
-GitHub Actions (every ~20 min + manual dispatch)
+GitHub Actions (push to main + schedule + manual dispatch)
   └─ backend/build_static.py   fetch all sources → frontend/public/data/*.json
   └─ npm run build             bundle the React app, copying the JSON into dist/
   └─ deploy-pages              publish dist/ to GitHub Pages
