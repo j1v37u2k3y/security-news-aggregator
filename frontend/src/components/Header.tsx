@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { describeUpdateTime, useNow } from "../time";
 import { ReadingSettings } from "./ReadingSettings";
 
 interface HeaderProps {
@@ -8,23 +8,14 @@ interface HeaderProps {
   sourceCount: number;
 }
 
-function formatRelativeTime(iso: string | null): string {
-  if (!iso) return "never";
-  const diff = Date.now() - new Date(iso).getTime();
-  const secs = Math.floor(diff / 1000);
-  if (secs < 60) return `${secs}s ago`;
-  if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
-  if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
-  return `${Math.floor(secs / 86400)}d ago`;
-}
-
 export function Header({ generatedAt, totalItems, sourceCount }: HeaderProps) {
-  // Re-render periodically so the relative "updated" time stays current.
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 30000);
-    return () => clearInterval(id);
-  }, []);
+  const updated = describeUpdateTime(generatedAt, useNow());
+  // "never" is only true before any data has loaded.
+  const updatedText = updated
+    ? `updated ${updated.relative}`
+    : totalItems > 0
+      ? "update time unknown"
+      : "updated never";
 
   return (
     <header className="sticky top-0 z-50 bg-surface-0/95 backdrop-blur border-b border-border">
@@ -60,7 +51,7 @@ export function Header({ generatedAt, totalItems, sourceCount }: HeaderProps) {
           <span className="text-slate-600">·</span>
           <span>{sourceCount} sources</span>
           <span className="text-slate-600">·</span>
-          <span>updated {formatRelativeTime(generatedAt)}</span>
+          <span>{updatedText}</span>
         </div>
 
         {/* Reader-controlled accessibility settings — visible on all breakpoints. */}
