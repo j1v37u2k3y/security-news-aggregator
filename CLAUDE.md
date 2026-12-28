@@ -36,7 +36,7 @@ frontend/
 │   ├── types.ts              — Shared types + category metadata
 │   ├── api.ts                — Typed API client
 │   └── components/
-│       ├── Header.tsx        — Sticky header, refresh controls, auto-refresh
+│       ├── Header.tsx        — Sticky header, item/source counts, data age, reading settings
 │       ├── FilterBar.tsx     — Category tabs, source dropdown, recency, search
 │       ├── FeedCard.tsx      — Article card with severity/badges/CVE
 │       ├── FeedGrid.tsx      — Responsive grid + skeleton loaders
